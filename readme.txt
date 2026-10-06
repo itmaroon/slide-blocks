@@ -3,7 +3,7 @@ Contributors:      itmaroon
 Tags:              block, swiper, vegas, slider ,carousel
 Requires at least: 6.4
 Tested up to:      7.1
-Stable tag:        2.0.3
+Stable tag:        2.1.0
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Requires PHP: 8.1.22
@@ -57,6 +57,10 @@ OR…
 7. Enlarged image of Masonry View
 
 == Changelog ==
+= 2.1.0 =
+- Rebuilt Fade MV, Masonry MV and Slide MV with the latest shared packages; colors read the `--itmar-*` role variables.
+- Updated the Japanese translation.
+
 = 2.0.3 =
 - Colors now read the `--itmar-*` slots provided by Block Collections, with theme-independent fallbacks.
 - View scripts import from `itmar-block-packages/front`, so the block editor bundle is no longer served to visitors.
@@ -91,6 +95,10 @@ OR…
 
 = 1.0.0 =
 * Release
+
+== Upgrade Notice ==
+= 2.1.0 =
+Rebuilt with the latest shared packages; colors follow the active theme. No configuration changes are required.
 
 == Arbitrary section ==
 1. Style settings that may require responsive support can be set separately for desktop mode (displayed on devices with a width of 768px or more) and mobile mode (displayed on devices with a width of 767px or less). To tell which setting is set, when you switch the display mode in the block editor or site editor, "(Desktop)" and "(Mobile)" will be displayed in the side menu display.
