@@ -3,7 +3,7 @@ Contributors:      itmaroon
 Tags:              block, swiper, vegas, slider ,carousel
 Requires at least: 6.4
 Tested up to:      7.1
-Stable tag:        2.1.0
+Stable tag:        2.1.2
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Requires PHP: 8.1.22
@@ -57,6 +57,12 @@ OR…
 7. Enlarged image of Masonry View
 
 == Changelog ==
+= 2.1.2 =
+- Fixed: the rounded frame of Fade MV was not cut out on Safari (iPhone), which showed the whole image covered by the frame color. A single-color frame is now drawn as an SVG shape, which Safari renders. Gradient frames are unchanged.
+
+= 2.1.1 =
+- Fixed: opening a template or template part in the Site Editor no longer marks it as changed. Fade MV, Masonry MV and Slide MV wrote their own attributes on load (shadow colors, menu flags, block style) now write only when the value really changes, and a transparent background is no longer saved as the shadow base color.
+
 = 2.1.0 =
 - Rebuilt Fade MV, Masonry MV and Slide MV with the latest shared packages; colors read the `--itmar-*` role variables.
 - Updated the Japanese translation.
@@ -97,6 +103,12 @@ OR…
 * Release
 
 == Upgrade Notice ==
+= 2.1.2 =
+Fixes the Fade MV rounded frame on Safari (iPhone). No configuration changes are required.
+
+= 2.1.1 =
+Fixes the Site Editor showing "changes to review" just from opening a template. No configuration changes are required.
+
 = 2.1.0 =
 Rebuilt with the latest shared packages; colors follow the active theme. No configuration changes are required.
 

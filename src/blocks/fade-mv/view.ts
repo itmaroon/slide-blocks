@@ -186,6 +186,36 @@ jQuery(function ($) {
 				`url(#${frameMaskId})`,
 			);
 			overlayElement.style.setProperty("mask", `url(#${frameMaskId})`);
+
+			// Safari（iPhone を含む）は、HTML 要素から、SVG の <mask> を参照するマスクに対応していない。
+			// 単色の枠は、SVG の中の図形に、マスクをかける形に置き換える（SVG の要素へのマスクは、Safari でも効く）。
+			// グラデーションの枠は、この方法で再現できないので、従来のままにする。
+			const overlayStyle = window.getComputedStyle(overlayElement);
+			if (
+				overlayStyle.backgroundImage === "none" &&
+				!overlayElement.querySelector(".mv-frame-overlay-svg")
+			) {
+				const svgNamespace = "http://www.w3.org/2000/svg";
+				const overlaySvg = document.createElementNS(svgNamespace, "svg");
+				overlaySvg.setAttribute("class", "mv-frame-overlay-svg");
+				overlaySvg.setAttribute("viewBox", "0 0 1 1");
+				overlaySvg.setAttribute("preserveAspectRatio", "none");
+				overlaySvg.setAttribute("aria-hidden", "true");
+				overlaySvg.style.cssText =
+					"position:absolute;inset:0;width:100%;height:100%;display:block;";
+				const overlayRect = document.createElementNS(svgNamespace, "rect");
+				overlayRect.setAttribute("x", "0");
+				overlayRect.setAttribute("y", "0");
+				overlayRect.setAttribute("width", "1");
+				overlayRect.setAttribute("height", "1");
+				overlayRect.setAttribute("fill", overlayStyle.backgroundColor);
+				overlayRect.setAttribute("mask", `url(#${frameMaskId})`);
+				overlaySvg.append(overlayRect);
+				overlayElement.append(overlaySvg);
+				overlayElement.style.setProperty("-webkit-mask", "none");
+				overlayElement.style.setProperty("mask", "none");
+				overlayElement.style.setProperty("background", "none");
+			}
 		}
 
 		let frameMorphTimer: number | null = null;
