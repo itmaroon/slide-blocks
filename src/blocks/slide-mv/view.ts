@@ -9,11 +9,18 @@ import {
 import type { CubeSwiperInstance } from "./cubeSize";
 
 type SwiperElement = HTMLElement & { swiper?: CubeSwiperInstance };
-type SlideRequestDetail = { index: number };
+// index: 表示するスライドの番号。
+// animate: true のとき、ブロックの「切り替えの速さ」で動かす（省略時は即座に切り替える）。
+// linked: true のとき、スワイプや自動再生を止め、外部（スクロール連動など）の要求だけで切り替える。
+type SlideRequestDetail = {
+	index: number;
+	animate?: boolean;
+	linked?: boolean;
+};
 
 const scheduledSwipers = new WeakSet<SwiperElement>();
 const sizeObservers = new WeakMap<SwiperElement, ResizeObserver>();
-const pendingSlideIndexes = new WeakMap<SwiperElement, number>();
+const pendingSlideRequests = new WeakMap<SwiperElement, SlideRequestDetail>();
 const cubeSizeEventsInstalled = new WeakSet<CubeSwiperInstance>();
 
 const getSlideStyleRoot = (element: Element): Element => {
@@ -59,22 +66,43 @@ const bindCubeSizeEvents = (cubeInstance: CubeSwiperInstance): void => {
 	syncCubeSizeOnResize();
 };
 
+const prefersReducedMotion = (): boolean =>
+	window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+//指定のスライドへ移動する。animate が true なら、ブロックの切り替えの速さで動かす
+const slideToRequested = (
+	instance: CubeSwiperInstance,
+	request: SlideRequestDetail,
+): void => {
+	if (request.linked) {
+		//スクロール連動の背景としてのスライダーは、利用者が直接めくれないようにする
+		instance.allowTouchMove = false;
+		instance.autoplay?.stop?.();
+	}
+
+	const speed =
+		request.animate && !prefersReducedMotion()
+			? Number(instance.params.speed) || 0
+			: 0;
+
+	if (instance.params.loop && typeof instance.slideToLoop === "function") {
+		instance.slideToLoop(request.index, speed, false);
+	} else {
+		instance.slideTo(request.index, speed, false);
+	}
+};
+
 const moveToPendingSlide = (
 	swiperElement: SwiperElement,
 	instance: CubeSwiperInstance,
 ): void => {
-	const requestedIndex = pendingSlideIndexes.get(swiperElement);
-	if (requestedIndex === undefined) return;
+	const request = pendingSlideRequests.get(swiperElement);
+	if (request === undefined) return;
 
-	pendingSlideIndexes.delete(swiperElement);
+	pendingSlideRequests.delete(swiperElement);
 
 	instance.update();
-
-	if (instance.params.loop && typeof instance.slideToLoop === "function") {
-		instance.slideToLoop(requestedIndex, 0, false);
-	} else {
-		instance.slideTo(requestedIndex, 0, false);
-	}
+	slideToRequested(instance, request);
 };
 
 const waitForPositiveWidth = (swiperElement: SwiperElement): void => {
@@ -159,7 +187,20 @@ document.addEventListener("itmar:slide-mv-request", (event) => {
 		return;
 	}
 
-	pendingSlideIndexes.set(swiperElement as SwiperElement, requestedIndex);
+	const request: SlideRequestDetail = {
+		index: requestedIndex,
+		animate: Boolean(customEvent.detail?.animate),
+		linked: Boolean(customEvent.detail?.linked),
+	};
+
+	//すでに初期化済みなら、待たずにすぐ切り替える（スクロール連動で連続して要求されるため）
+	const readyInstance = (swiperElement as SwiperElement).swiper;
+	if (readyInstance && !readyInstance.destroyed) {
+		slideToRequested(readyInstance, request);
+		return;
+	}
+
+	pendingSlideRequests.set(swiperElement as SwiperElement, request);
 	initSwiperWhenReady(swiperElement as SwiperElement);
 });
 

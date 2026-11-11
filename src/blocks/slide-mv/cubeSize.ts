@@ -7,6 +7,11 @@ export interface CubeSwiperInstance {
 	params: {
 		effect?: string;
 		loop?: boolean;
+		speed?: number;
+	};
+	allowTouchMove?: boolean;
+	autoplay?: {
+		stop?: () => void;
 	};
 	el: HTMLElement;
 	slides: HTMLElement[];
