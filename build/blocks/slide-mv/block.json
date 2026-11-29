@@ -2,7 +2,7 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
   "name": "itmar/slide-mv",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "Slide MainView",
   "category": "widgets",
   "supports": {
@@ -190,6 +190,69 @@
     "parallax_obj": {
       "type": "object",
       "default": null
+    },
+    "diagonalFrame": {
+      "type": "object"
+    },
+    "roundedFrame": {
+      "type": "object"
+    },
+    "frameType": {
+      "type": "string",
+      "enum": [
+        "none",
+        "slider",
+        "rounded",
+        "diagonal"
+      ]
+    },
+    "frameBackgroundOpacity": {
+      "type": "number"
+    },
+    "frameAnimationMode": {
+      "type": "string",
+      "enum": [
+        "continuous",
+        "onChange"
+      ]
+    },
+    "frameAnimationDelay": {
+      "type": "number"
+    },
+    "frameMorphDuration": {
+      "type": "number"
+    },
+    "sliderFrameTopOffset": {
+      "type": "number"
+    },
+    "sliderFrameBottomOffset": {
+      "type": "number"
+    },
+    "sliderBandVerticalOffset": {
+      "type": "number"
+    },
+    "sliderTriangleVerticalOffset": {
+      "type": "number"
+    },
+    "sliderBandAngle": {
+      "type": "number"
+    },
+    "sliderTriangleAngle": {
+      "type": "number"
+    },
+    "sliderAnimationDelay": {
+      "type": "number"
+    },
+    "frameWindowLayout": {
+      "type": "string",
+      "enum": [
+        "single",
+        "triple",
+        "quintuple"
+      ]
+    },
+    "sliderTriangleVisible": {
+      "type": "boolean"
     }
   },
   "textdomain": "slide-blocks",

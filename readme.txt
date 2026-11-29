@@ -3,7 +3,7 @@ Contributors:      itmaroon
 Tags:              block, swiper, vegas, slider ,carousel
 Requires at least: 6.4
 Tested up to:      7.1
-Stable tag:        2.1.2
+Stable tag:        2.2.0
 License:           GPL-2.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 Requires PHP: 8.1.22
@@ -57,6 +57,18 @@ OR…
 7. Enlarged image of Masonry View
 
 == Changelog ==
+= 2.2.0 =
+- Added: Fade MainView supports floating rounded frames and diagonal slider frames, including configurable frame motion and multiple independently placed blocks.
+- Added: Slide MainView supports the same frame styles while retaining its Swiper slide effects and parallax settings.
+- Improved: Fade MainView and Slide MainView share frame controls, markup, styles and animation logic within the plugin.
+- Added: a setting to hide the decorative slider triangle while preserving the appearance of existing blocks by default.
+- Fixed: Slide MainView autoplay in the editor, including initialization and cleanup when settings change.
+- Improved: editor frame previews and Japanese translations.
+
+= 2.1.3 =
+- Improved: rebuilt with the latest shared packages (itmar-block-packages 3.4.0). No configuration changes are required.
+- Improved: the block selection for a custom field also offers the Core Video block.
+
 = 2.1.2 =
 - Fixed: the rounded frame of Fade MV was not cut out on Safari (iPhone), which showed the whole image covered by the frame color. A single-color frame is now drawn as an SVG shape, which Safari renders. Gradient frames are unchanged.
 
@@ -103,6 +115,12 @@ OR…
 * Release
 
 == Upgrade Notice ==
+= 2.2.0 =
+Adds shared floating and diagonal frame styles to Fade MainView and Slide MainView, and fixes editor autoplay. Existing frame settings remain supported. Check slider appearance on desktop and mobile after updating.
+
+= 2.1.3 =
+Rebuilt with the latest shared packages. No configuration changes are required.
+
 = 2.1.2 =
 Fixes the Fade MV rounded frame on Safari (iPhone). No configuration changes are required.
 

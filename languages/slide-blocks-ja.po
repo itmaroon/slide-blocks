@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Slide Blocks 0.1.0\n"
+"Project-Id-Version: Slide Blocks 2.2.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/slide-blocks\n"
 "POT-Creation-Date: 2025-12-27T03:05:29+01:00\n"
 "PO-Revision-Date: 2025-12-27 11:07+0900\n"
@@ -475,3 +475,71 @@ msgstr "縦送りには高さの指定が必要です。配置の設定で、高
 #: src/blocks/slide-mv/edit.tsx
 msgid "Parallax moves along one axis only. With different directions for desktop and mobile, it follows the desktop direction."
 msgstr "パララックスは一方向にしか動きません。デスクトップとモバイルで向きが違う場合は、デスクトップ側の向きに従います。"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Transparent cutout"
+msgstr "透明な切り抜き"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Cut out the photo so overlapping frames and the background remain visible."
+msgstr "写真を切り抜き、重ねた枠や背後の背景が見えるようにします。"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Frame rotation"
+msgstr "枠の回転"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Clockwise"
+msgstr "時計回り"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Counterclockwise"
+msgstr "反時計回り"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Rotation period (seconds)"
+msgstr "回転の周期（秒）"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Rotating frame size (%)"
+msgstr "回転する枠のサイズ（%）"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "70% keeps the rotating corners inside the photo area. Larger values may crop the frame."
+msgstr "70%では回転する角が写真の範囲内に収まります。大きくすると枠が切れる場合があります。"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Frame Settings"
+msgstr "フレーム設定"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Rounded"
+msgstr "丸みのある枠"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Window Layout"
+msgstr "窓の配置"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Single"
+msgstr "1つの窓"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "3 Windows"
+msgstr "3つの窓"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "5 Windows"
+msgstr "5つの窓"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Frame Animation"
+msgstr "枠の変形"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "Continuous"
+msgstr "常に変形"
+
+#: src/blocks/fade-mv/edit.tsx
+msgid "On Slide Change"
+msgstr "スライド切替時"

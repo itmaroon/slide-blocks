@@ -1,4 +1,8 @@
-import { slideBlockSwiperInit, styleDataApply } from "itmar-block-packages/front";
+import { mountFrame } from "../shared/frames/runtime";
+import {
+	slideBlockSwiperInit,
+	styleDataApply,
+} from "itmar-block-packages/front";
 import { createSlideStyleCss } from "./StyleSlide";
 import "swiper/swiper-bundle.css";
 import {
@@ -18,6 +22,30 @@ type SlideRequestDetail = {
 	linked?: boolean;
 };
 
+const framedSwipers = new Map<CubeSwiperInstance, () => void>();
+const bindFrames = (instance: CubeSwiperInstance) => {
+	if (framedSwipers.has(instance)) return;
+	const root = instance.el.closest<HTMLElement>(".wp-block-itmar-slide-mv");
+	if (!root) return;
+	let attributes;
+	try {
+		attributes = JSON.parse(root.dataset.attributes || "{}");
+	} catch {
+		return;
+	}
+	const controller = mountFrame(root, attributes);
+	const change = () =>
+		controller.change((instance as any).realIndex ?? instance.activeIndex);
+	instance.on("slideChangeTransitionStart", change);
+	const destroyFrame = () => {
+		controller.destroy();
+		(instance as any).off?.("slideChangeTransitionStart", change);
+		framedSwipers.delete(instance);
+	};
+	framedSwipers.set(instance, destroyFrame);
+	instance.on("beforeDestroy", destroyFrame);
+	change();
+};
 const scheduledSwipers = new WeakSet<SwiperElement>();
 const sizeObservers = new WeakMap<SwiperElement, ResizeObserver>();
 const pendingSlideRequests = new WeakMap<SwiperElement, SlideRequestDetail>();
@@ -153,6 +181,7 @@ const initSwiperWhenReady = (swiperElement: SwiperElement) => {
 				if (!instance || instance.destroyed) return;
 
 				bindCubeSizeEvents(instance);
+				bindFrames(instance);
 				moveToPendingSlide(swiperElement, instance);
 			});
 		});
@@ -210,6 +239,10 @@ jQuery(function () {
 
 	// query-blocksなどが後から追加するSwiperもslide-blocks側で検出する。
 	const observer = new MutationObserver((mutations) => {
+		// Query results may remove DOM without destroying their Swiper explicitly.
+		framedSwipers.forEach((destroy, instance) => {
+			if (!instance.el.isConnected) destroy();
+		});
 		mutations.forEach((mutation) => {
 			mutation.addedNodes.forEach((node) => {
 				if (!(node instanceof HTMLElement)) return;

@@ -1,3 +1,6 @@
+import { FrameInspector } from "../shared/frames/FrameInspector";
+import { FrameViewport } from "../shared/frames/FrameMarkup";
+import { mountFrame } from "../shared/frames/runtime";
 import { __ } from "@wordpress/i18n";
 import { createSlideStyleCss } from "./StyleSlide";
 
@@ -37,6 +40,7 @@ import {
 import "./editor.scss";
 import Swiper from "swiper";
 import {
+	Autoplay,
 	Navigation,
 	Pagination,
 	Scrollbar,
@@ -186,8 +190,16 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 
 	//背景色変更によるシャドー属性の書き換え
 	useEffect(() => {
-		if (baseColor && !/^(transparent|rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*0(\.0+)?\s*\))$/.test(String(baseColor))) {
-			if ((attributes.shadow_element as { baseColor?: string } | undefined)?.baseColor !== baseColor) {
+		if (
+			baseColor &&
+			!/^(transparent|rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*0(\.0+)?\s*\))$/.test(
+				String(baseColor),
+			)
+		) {
+			if (
+				(attributes.shadow_element as { baseColor?: string } | undefined)
+					?.baseColor !== baseColor
+			) {
 				setAttributes({
 					shadow_element: { ...shadow_element, baseColor: baseColor },
 				});
@@ -195,7 +207,10 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 			const new_shadow = ShadowElm({ ...shadow_element, baseColor: baseColor });
 			if (new_shadow) {
 				const nextShadow = new_shadow.style;
-				if (JSON.stringify(nextShadow) !== JSON.stringify(attributes.shadow_result)) {
+				if (
+					JSON.stringify(nextShadow) !==
+					JSON.stringify(attributes.shadow_result)
+				) {
 					setAttributes({ shadow_result: nextShadow });
 				}
 			}
@@ -344,8 +359,11 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 	 * モバイル側が未設定のときはデスクトップと同じ向きにする（既存の内容を壊さないため、
 	 * 既定値の slideInfo には mobileDirection を持たせていない）。
 	 */
-	const mobileDirection = slideInfo.mobileDirection ?? slideInfo.singleDirection;
-	const previewDirection = isMobile ? mobileDirection : slideInfo.singleDirection;
+	const mobileDirection =
+		slideInfo.mobileDirection ?? slideInfo.singleDirection;
+	const previewDirection = isMobile
+		? mobileDirection
+		: slideInfo.singleDirection;
 
 	//parallaxオプションのスイッチ
 	const parallax_option = parallax_obj != null ? { parallax: true } : {}; //parallax_optionを定義
@@ -458,6 +476,35 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 	};
 
 	//swiperオブジェクトを参照して初期化
+	const frameController = useRef(null);
+	useEffect(() => {
+		const controller = mountFrame(blockRef.current, attributes, {
+			editor: true,
+		});
+		frameController.current = controller;
+		return () => {
+			controller.destroy();
+			frameController.current = null;
+		};
+	}, [
+		attributes.frameType,
+		attributes.roundedFrame,
+		attributes.diagonalFrame,
+		attributes.frameWindowLayout,
+		attributes.frameAnimationMode,
+		attributes.frameAnimationDelay,
+		attributes.frameMorphDuration,
+		attributes.sliderFrameTopOffset,
+		attributes.sliderFrameBottomOffset,
+		attributes.sliderBandAngle,
+		attributes.sliderBandVerticalOffset,
+		attributes.sliderTriangleAngle,
+		attributes.sliderTriangleVerticalOffset,
+		attributes.sliderAnimationDelay,
+		attributes.style,
+		attributes.backgroundColor,
+		attributes.gradient,
+	]);
 	const swiperRef = useRef(null);
 	const swiperInstance = useRef(null); // Swiperインスタンスを保持するためのref
 	const { addSwiperInstance, removeSwiperInstance } =
@@ -468,7 +515,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 	const createSwiperObj = () => {
 		if (!swiperRef.current) return null;
 
-		const parentElement = swiperRef.current.parentElement;
+		const parentElement = blockRef.current;
 		if (!parentElement) return null;
 
 		//オプトインするモジュールの配列
@@ -479,6 +526,14 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 			simulateTouch: false,
 			loop: slideInfo.loop,
 		};
+		if (slideInfo.is_autoplay) {
+			moduleArray.push(Autoplay);
+			swiperOptions.autoplay = {
+				delay: Math.max(0, Number(slideInfo.autoplay ?? 3000)),
+				stopOnLastSlide: false,
+				disableOnInteraction: false,
+			};
+		}
 		//サムネイルスライダーに指定されているとき
 		if (is_thumbnail) {
 			swiperOptions = {
@@ -536,6 +591,11 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 		const instance = new Swiper(swiperRef.current, swiperOptions);
 
 		swiperInstance.current = instance;
+		instance.on(
+			"slideChangeTransitionStart",
+			() => frameController.current?.change(instance.realIndex),
+		);
+		frameController.current?.change(instance.realIndex);
 		//格納用オブジェクトの生成
 		const swiperObj = {
 			instance: instance,
@@ -597,6 +657,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 		let firstFrameId = null;
 		let secondFrameId = null;
 		let updateFrameId = null;
+		let initializedInstance = null;
 
 		const scheduleInit = () => {
 			destroySwiperObj();
@@ -606,6 +667,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 					if (isCancelled || !swiperRef.current) return;
 
 					const instance = createSwiperObj();
+					initializedInstance = instance;
 					updateFrameId = window.requestAnimationFrame(() => {
 						if (isCancelled || !instance || instance.destroyed) return;
 
@@ -627,6 +689,13 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 			if (firstFrameId) window.cancelAnimationFrame(firstFrameId);
 			if (secondFrameId) window.cancelAnimationFrame(secondFrameId);
 			if (updateFrameId) window.cancelAnimationFrame(updateFrameId);
+			// Autoplay also owns timers: stop the captured instance on replacement or unmount.
+			if (initializedInstance && !initializedInstance.destroyed) {
+				initializedInstance.destroy(false, true);
+			}
+			if (swiperInstance.current === initializedInstance) {
+				swiperInstance.current = null;
+			}
 		};
 	}, [
 		innerBlocks,
@@ -704,6 +773,11 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 	return (
 		<>
 			<InspectorControls group="settings">
+				<FrameInspector
+					attributes={attributes}
+					setAttributes={setAttributes}
+					onPreview={() => frameController.current?.play()}
+				/>
 				<PanelBody
 					title={__("Slide Settings", "slide-blocks")}
 					initialOpen={true}
@@ -1582,9 +1656,14 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 			<div className={`itmar-slide-mv-style-root ${editorStyleClass}`}>
 				<style>{editorStyleCss}</style>
 				<div {...blockProps}>
-					<div className="swiper" ref={swiperRef}>
-						<div {...innerBlocksProps}></div>
-					</div>
+					<FrameViewport
+						attributes={attributes}
+						maskId={`itmar-slide-editor-mask-${clientId}`}
+					>
+						<div className="swiper" ref={swiperRef}>
+							<div {...innerBlocksProps}></div>
+						</div>
+					</FrameViewport>
 					{/* <!-- ナビゲーションボタンの表示 --> */}
 					<div className={`swiper-button-prev ${swiper_id}-prev`}></div>
 					<div className={`swiper-button-next ${swiper_id}-next`}></div>

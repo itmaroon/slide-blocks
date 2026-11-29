@@ -1,3 +1,9 @@
+import { FrameInspector } from "../shared/frames/FrameInspector";
+import {
+	FrameDefinitions,
+	FrameDecorations,
+} from "../shared/frames/FrameMarkup";
+import { mountFrame } from "../shared/frames/runtime";
 import { __ } from "@wordpress/i18n";
 import vegas from "vegas";
 import "vegas/dist/vegas.css";
@@ -8,6 +14,7 @@ import {
 } from "@wordpress/block-editor";
 import {
 	PanelBody,
+	Button,
 	ToggleControl,
 	RangeControl,
 	RadioControl,
@@ -15,20 +22,7 @@ import {
 	__experimentalBoxControl as BoxControl,
 } from "@wordpress/components";
 import { createFadeStyleCss } from "./StyleFade";
-import {
-	SLIDER_FRAME_ANIMATION_DURATION,
-	getSliderBandStyle,
-	getSliderFrameStyle,
-	getRoundedFrameMorphValues,
-	getRoundedFramePath,
-	getRoundedFrameStepValues,
-	getRoundedWindowTransforms,
-	ROUNDED_FRAME_MORPH_DURATION,
-	ROUNDED_FRAME_STEP_DURATION,
-	type FrameAnimationMode,
-	type FrameType,
-	type RoundedWindowLayout,
-} from "./framePresets";
+
 import {
 	MultiImageSelect,
 	ShadowStyle,
@@ -78,62 +72,51 @@ export default function Edit(props) {
 	const { attributes, setAttributes, clientId } = props;
 	const { default_val, mobile_val, shadow_element, is_shadow, slide_settings } =
 		attributes;
-	const frameType: FrameType = attributes.frameType ?? "none";
-	const frameAnimationMode: FrameAnimationMode =
-		attributes.frameAnimationMode ?? "continuous";
-	const frameAnimationDelay = Number(attributes.frameAnimationDelay ?? 250);
-	const frameMorphDuration = Number(
-		attributes.frameMorphDuration ?? ROUNDED_FRAME_STEP_DURATION,
-	);
-	const frameWindowLayout: RoundedWindowLayout =
-		attributes.frameWindowLayout ?? "single";
-	const roundedWindowTransforms = getRoundedWindowTransforms(frameWindowLayout);
-	const sliderFrameTopOffset = attributes.sliderFrameTopOffset ?? 0;
-	const sliderFrameBottomOffset = attributes.sliderFrameBottomOffset ?? 0;
-	const sliderBandAngle = attributes.sliderBandAngle ?? 37.5;
-	const sliderTriangleAngle = attributes.sliderTriangleAngle ?? 197;
-	const sliderFrameStyle = getSliderFrameStyle(
-		sliderFrameTopOffset,
-		sliderFrameBottomOffset,
-		sliderBandAngle,
-	);
-	const sliderBandVerticalOffset =
-		attributes.sliderBandVerticalOffset ?? 0;
-	const sliderTriangleVerticalOffset =
-		attributes.sliderTriangleVerticalOffset ?? 0;
-	const sliderBandStyle = {
-		animationDelay: `${attributes.sliderAnimationDelay ?? 0}ms`,
-		...getSliderBandStyle(sliderBandVerticalOffset, sliderBandAngle),
-	};
-	const sliderTriangleStyle = {
-		"--itmar-slider-triangle-vertical-offset": `${sliderTriangleVerticalOffset}%`,
-		"--itmar-slider-triangle-angle": `${sliderTriangleAngle}deg`,
-	};
-	const sliderAnimationDelay = attributes.sliderAnimationDelay ?? 0;
+	const frameType = attributes.frameType ?? "none";
+	const frameAnimationMode = attributes.frameAnimationMode ?? "continuous";
+	const frameAnimationDelay = attributes.frameAnimationDelay ?? 250;
+	const frameMorphDuration = attributes.frameMorphDuration ?? 1600;
+	const frameWindowLayout = attributes.frameWindowLayout ?? "single";
+	const frameController = useRef(null);
 	const safeClientId = clientId.replace(/[^a-zA-Z0-9_-]/g, "");
 	const frameMaskId = `itmar-fade-rounded-mask-${safeClientId}`;
 
 	//スライドの参照
 	const slideRef = useRef(null);
 	const vegasInstance = useRef(null);
-	const frameMaskRef = useRef(null) as {
-		current: SVGMaskElement | null;
-	};
-
-	const frameMorphTimerRef = useRef(null) as {
-		current: number | null;
-	};
-	const sliderBandRef = useRef(null) as {
-		current: HTMLDivElement | null;
-	};
-	const sliderAnimationTimerRef = useRef(null) as {
-		current: number | null;
-	};
 	//モバイルの判定
 	const isMobile = useIsIframeMobile();
 
 	//ブロックの参照
 	const blockRef = useRef(null);
+	useEffect(() => {
+		const controller = mountFrame(blockRef.current, attributes, {
+			editor: true,
+		});
+		frameController.current = controller;
+		return () => {
+			controller.destroy();
+			frameController.current = null;
+		};
+	}, [
+		frameType,
+		attributes.roundedFrame,
+		attributes.diagonalFrame,
+		frameWindowLayout,
+		frameAnimationMode,
+		frameAnimationDelay,
+		frameMorphDuration,
+		attributes.sliderFrameTopOffset,
+		attributes.sliderFrameBottomOffset,
+		attributes.sliderBandAngle,
+		attributes.sliderBandVerticalOffset,
+		attributes.sliderTriangleAngle,
+		attributes.sliderTriangleVerticalOffset,
+		attributes.sliderAnimationDelay,
+		attributes.style,
+		attributes.backgroundColor,
+		attributes.gradient,
+	]);
 	const editorStyleClass = `itmar-fade-editor-${safeClientId}`;
 	const editorStyleCss = createFadeStyleCss(attributes, `.${editorStyleClass}`);
 
@@ -146,37 +129,17 @@ export default function Edit(props) {
 	//背景色の取得
 	const baseColor = useElementBackgroundColor(blockRef, blockProps.style);
 
-	//背景色変更によるシャドー属性の書き換え
 	useEffect(() => {
-		const sliderElement = sliderBandRef.current?.parentElement?.querySelector(
-			".mv-slider",
-		) as HTMLElement | null;
-		if (!sliderElement) return;
-
-		Object.entries(sliderFrameStyle).forEach(([property, value]) => {
-			sliderElement.style.setProperty(property, value);
-		});
-	}, [sliderFrameTopOffset, sliderFrameBottomOffset, sliderBandAngle]);
-
-	const triggerSliderFrame = () => {
-		const sliderBand = sliderBandRef.current;
-		if (frameType !== "slider" || !sliderBand) return;
-		const animationDelay = Number.parseFloat(sliderBand.style.animationDelay) || 0;
-
-		if (sliderAnimationTimerRef.current !== null) {
-			window.clearTimeout(sliderAnimationTimerRef.current);
-		}
-		sliderBand.classList.remove("is-slide-start");
-		void sliderBand.offsetWidth;
-		sliderBand.classList.add("is-slide-start");
-		sliderAnimationTimerRef.current = window.setTimeout(() => {
-			sliderAnimationTimerRef.current = null;
-		}, SLIDER_FRAME_ANIMATION_DURATION + animationDelay);
-	};
-
-	useEffect(() => {
-		if (baseColor && !/^(transparent|rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*0(\.0+)?\s*\))$/.test(String(baseColor))) {
-			if ((attributes.shadow_element as { baseColor?: string } | undefined)?.baseColor !== baseColor) {
+		if (
+			baseColor &&
+			!/^(transparent|rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*0(\.0+)?\s*\))$/.test(
+				String(baseColor),
+			)
+		) {
+			if (
+				(attributes.shadow_element as { baseColor?: string } | undefined)
+					?.baseColor !== baseColor
+			) {
 				setAttributes({
 					shadow_element: { ...shadow_element, baseColor: baseColor },
 				});
@@ -184,7 +147,10 @@ export default function Edit(props) {
 			const new_shadow = ShadowElm({ ...shadow_element, baseColor: baseColor });
 			if (new_shadow) {
 				const nextShadow = new_shadow.style;
-				if (JSON.stringify(nextShadow) !== JSON.stringify(attributes.shadow_result)) {
+				if (
+					JSON.stringify(nextShadow) !==
+					JSON.stringify(attributes.shadow_result)
+				) {
 					setAttributes({ shadow_result: nextShadow });
 				}
 			}
@@ -205,37 +171,6 @@ export default function Edit(props) {
 		!isMobile ? default_val.position : mobile_val.position,
 		handlePositionChange,
 	);
-
-	const triggerRoundedFrameMorph = (index: number) => {
-		if (frameType !== "rounded" || frameAnimationMode !== "onChange") {
-			return;
-		}
-
-		if (frameMorphTimerRef.current !== null) {
-			window.clearTimeout(frameMorphTimerRef.current);
-		}
-		frameMorphTimerRef.current = window.setTimeout(() => {
-			const pathElements =
-				frameMaskRef.current?.querySelectorAll<SVGPathElement>(
-					".mv-frame-clip-path",
-				);
-			pathElements?.forEach((pathElement, windowIndex) => {
-				pathElement.setAttribute("d", getRoundedFramePath(index + windowIndex));
-				const animateElement = pathElement.querySelector(".mv-frame-morph") as
-					| (SVGElement & { beginElement?: () => void })
-					| null;
-				if (!animateElement) return;
-
-				animateElement.setAttribute(
-					"values",
-					getRoundedFrameStepValues(index, windowIndex),
-				);
-				animateElement.setAttribute("dur", `${frameMorphDuration}ms`);
-				animateElement.beginElement?.();
-			});
-			frameMorphTimerRef.current = null;
-		}, frameAnimationDelay);
-	};
 
 	//vegasの初期化・再設定
 	useEffect(() => {
@@ -261,8 +196,7 @@ export default function Edit(props) {
 						slides: slideArray,
 						timer: slide_settings.is_timer,
 						walk: (index: number) => {
-					triggerRoundedFrameMorph(index);
-					triggerSliderFrame();
+							frameController.current?.change(index);
 						},
 				  }
 				: {
@@ -272,14 +206,6 @@ export default function Edit(props) {
 		);
 
 		return () => {
-			if (frameMorphTimerRef.current !== null) {
-				window.clearTimeout(frameMorphTimerRef.current);
-				frameMorphTimerRef.current = null;
-			}
-			if (sliderAnimationTimerRef.current !== null) {
-				window.clearTimeout(sliderAnimationTimerRef.current);
-				sliderAnimationTimerRef.current = null;
-			}
 			vegasInstance.current?.destroy();
 			vegasInstance.current = null;
 		};
@@ -440,183 +366,11 @@ export default function Edit(props) {
 						}}
 					/>
 				</PanelBody>
-				<PanelBody
-					title={__("Frame Settings", "slide-blocks")}
-					initialOpen={false}
-				>
-					<div className="itmar_link_type">
-						<RadioControl
-							selected={(attributes.frameType ?? "none") as FrameType}
-							options={[
-								{ label: __("None", "slide-blocks"), value: "none" },
-								{ label: __("Slider", "slide-blocks"), value: "slider" },
-								{ label: __("Rounded", "slide-blocks"), value: "rounded" },
-							]}
-							onChange={(value) =>
-								setAttributes({ frameType: value as FrameType })
-							}
-						/>
-					</div>
-
-					<RangeControl
-						label={__("Background Opacity", "slide-blocks")}
-						value={attributes.frameBackgroundOpacity ?? 1}
-						min={0}
-						max={1}
-						step={0.05}
-						onChange={(value) =>
-							setAttributes({ frameBackgroundOpacity: value })
-						}
-						withInputField={true}
-					/>
-
-				{frameType === "slider" && (
-					<>
-						<RangeControl
-							label={__("Upper Line Offset (%)", "slide-blocks")}
-							value={sliderFrameTopOffset}
-							onChange={(value) =>
-								setAttributes({ sliderFrameTopOffset: value ?? 0 })
-							}
-							min={-15}
-							max={20}
-							step={1}
-						/>
-						<RangeControl
-							label={__("Lower Line Offset (%)", "slide-blocks")}
-							value={sliderFrameBottomOffset}
-							onChange={(value) =>
-								setAttributes({ sliderFrameBottomOffset: value ?? 0 })
-							}
-							min={-20}
-							max={20}
-							step={1}
-						/>
-						<RangeControl
-							label={__("Slider Bar Vertical Offset (%)", "slide-blocks")}
-							value={sliderBandVerticalOffset}
-							onChange={(value) =>
-								setAttributes({ sliderBandVerticalOffset: value ?? 0 })
-							}
-							min={-20}
-							max={20}
-							step={1}
-						/>
-						<RangeControl
-							label={__("Bottom-left Triangle Offset (%)", "slide-blocks")}
-							value={sliderTriangleVerticalOffset}
-							onChange={(value) =>
-								setAttributes({ sliderTriangleVerticalOffset: value ?? 0 })
-							}
-							min={-20}
-							max={20}
-							step={1}
-						/>
-						<RangeControl
-							label={__("Slider / Clip Angle", "slide-blocks")}
-							value={sliderBandAngle}
-							onChange={(value) =>
-								setAttributes({ sliderBandAngle: value ?? 37.5 })
-							}
-							min={20}
-							max={55}
-							step={0.5}
-						/>
-						<RangeControl
-							label={__("Bottom-left Triangle Angle (deg)", "slide-blocks")}
-							value={sliderTriangleAngle}
-							onChange={(value) =>
-								setAttributes({ sliderTriangleAngle: value ?? 197 })
-							}
-							min={150}
-							max={240}
-							step={1}
-						/>
-						<RangeControl
-						label={__("Slider Delay (ms)", "slide-blocks")}
-						value={sliderAnimationDelay}
-						onChange={(value) =>
-							setAttributes({ sliderAnimationDelay: value ?? 0 })
-						}
-						min={0}
-						max={2000}
-							step={50}
-						/>
-					</>
-				)}
-				{frameType === "rounded" && (
-						<>
-							<div className="itmar_link_type">
-								<RadioControl
-									label={__("Window Layout", "slide-blocks")}
-									selected={frameWindowLayout}
-									options={[
-										{ label: __("Single", "slide-blocks"), value: "single" },
-										{ label: __("3 Windows", "slide-blocks"), value: "triple" },
-										{
-											label: __("5 Windows", "slide-blocks"),
-											value: "quintuple",
-										},
-									]}
-									onChange={(value) =>
-										setAttributes({
-											frameWindowLayout: value as RoundedWindowLayout,
-										})
-									}
-								/>
-								<RadioControl
-									label={__("Frame Animation", "slide-blocks")}
-									selected={frameAnimationMode}
-									options={[
-										{
-											label: __("Continuous", "slide-blocks"),
-											value: "continuous",
-										},
-										{
-											label: __("On Image Change", "slide-blocks"),
-											value: "onChange",
-										},
-									]}
-									onChange={(value) =>
-										setAttributes({
-											frameAnimationMode: value as FrameAnimationMode,
-										})
-									}
-								/>
-							</div>
-							{frameAnimationMode === "onChange" && (
-								<>
-									<div className="itmar_link_type">
-										<RangeControl
-											label={__("Animation Delay", "slide-blocks")}
-											value={frameAnimationDelay}
-											min={0}
-											max={2000}
-											step={100}
-											onChange={(value) =>
-												setAttributes({ frameAnimationDelay: value })
-											}
-											withInputField={true}
-										/>
-									</div>
-									<div className="itmar_link_type">
-										<RangeControl
-											label={__("Morph Duration", "slide-blocks")}
-											value={frameMorphDuration}
-											min={500}
-											max={4000}
-											step={100}
-											onChange={(value) =>
-												setAttributes({ frameMorphDuration: value })
-											}
-											withInputField={true}
-										/>
-									</div>
-								</>
-							)}
-						</>
-					)}
-				</PanelBody>
+				<FrameInspector
+					attributes={attributes}
+					setAttributes={setAttributes}
+					onPreview={() => frameController.current?.play()}
+				/>
 			</InspectorControls>
 			<InspectorControls group="styles">
 				<PanelBody
@@ -767,70 +521,7 @@ export default function Edit(props) {
 
 			<div {...blockProps}>
 				<style>{editorStyleCss}</style>
-				<svg
-					className="mv-frame-defs"
-					width="0"
-					height="0"
-					aria-hidden="true"
-					focusable="false"
-				>
-					<defs>
-						<mask
-							ref={frameMaskRef}
-							id={frameMaskId}
-							maskUnits="objectBoundingBox"
-							maskContentUnits="objectBoundingBox"
-							style={{ maskType: "luminance" }}
-						>
-							<rect x="0" y="0" width="1" height="1" fill="white" />
-							{roundedWindowTransforms.map((transform, windowIndex) => (
-								<path
-									key={`${frameWindowLayout}-${windowIndex}`}
-									className="mv-frame-clip-path"
-									transform={transform || undefined}
-									fill="black"
-									d={getRoundedFramePath(windowIndex)}
-								>
-									<animate
-										className="mv-frame-morph"
-										attributeName="d"
-										attributeType="XML"
-										begin={
-											frameAnimationMode === "continuous" ? "0s" : "indefinite"
-										}
-										dur={`${
-											frameAnimationMode === "continuous"
-												? ROUNDED_FRAME_MORPH_DURATION
-												: frameMorphDuration
-										}ms`}
-										repeatCount={
-											frameAnimationMode === "continuous" ? "indefinite" : "1"
-										}
-										fill={
-											frameAnimationMode === "continuous" ? "remove" : "freeze"
-										}
-										values={
-											frameAnimationMode === "continuous"
-												? getRoundedFrameMorphValues(windowIndex)
-												: getRoundedFrameStepValues(0, windowIndex)
-										}
-										calcMode="spline"
-										keyTimes={
-											frameAnimationMode === "continuous"
-												? "0;0.25;0.5;0.75;1"
-												: "0;1"
-										}
-										keySplines={
-											frameAnimationMode === "continuous"
-												? "0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"
-												: "0.42 0 0.58 1"
-										}
-									/>
-								</path>
-							))}
-						</mask>
-					</defs>
-				</svg>
+				<FrameDefinitions attributes={attributes} maskId={frameMaskId} />
 				<div
 					id="mv-slider-area"
 					className="mv-frame"
@@ -840,31 +531,7 @@ export default function Edit(props) {
 					}}
 				>
 					<div id="mv-slider" className="mv-slider" ref={slideRef}></div>
-				{frameType === "slider" && (
-					<>
-						<div
-							ref={sliderBandRef}
-							className="mv-slider-band"
-							data-frame-top-offset={sliderFrameTopOffset}
-							data-frame-bottom-offset={sliderFrameBottomOffset}
-							data-frame-angle={sliderBandAngle}
-							style={sliderBandStyle}
-						/>
-						<div
-							className="mv-slider-triangle"
-							style={sliderTriangleStyle}
-						/>
-					</>
-				)}
-				{frameType === "rounded" && (
-					<div
-						className="mv-frame-overlay"
-							style={{
-								WebkitMask: `url(#${frameMaskId})`,
-								mask: `url(#${frameMaskId})`,
-							}}
-						/>
-					)}
+					<FrameDecorations attributes={attributes} maskId={frameMaskId} />
 				</div>
 			</div>
 		</>

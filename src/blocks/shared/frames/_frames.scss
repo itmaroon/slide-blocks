@@ -1,0 +1,203 @@
+.wp-block-itmar-fade-mv,
+.wp-block-itmar-slide-mv {
+	//max-width: none !important;
+	box-sizing: border-box;
+	.mv-frame-defs {
+		position: absolute;
+		width: 0;
+		height: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.mv-frame {
+		position: relative;
+		height: 100%;
+		overflow: hidden;
+
+		.mv-slider {
+			position: relative;
+			z-index: 0;
+			height: 100%;
+		}
+		.mv-slider-band {
+			display: block;
+			position: absolute;
+			top: 0;
+			left: 0;
+			z-index: 10;
+			width: var(--itmar-slider-band-width, 200%);
+			height: 100%;
+			background: var(--itmar-fade-frame-background, transparent);
+			opacity: var(--itmar-fade-frame-background-opacity, 1);
+			clip-path: polygon(
+				var(--itmar-slider-band-left-start-x, 30%)
+					var(--itmar-slider-band-left-start-top, 83%),
+				var(--itmar-slider-band-left-start-x, 30%)
+					var(--itmar-slider-band-left-start-bottom, 98%),
+				var(--itmar-slider-band-left-end-x, 50%)
+					var(--itmar-slider-band-left-end-bottom, 83%),
+				var(--itmar-slider-band-left-end-x, 50%)
+					var(--itmar-slider-band-left-end-top, 68%),
+				var(--itmar-slider-band-middle-x, 80%)
+					var(--itmar-slider-band-middle-top, 45.5%),
+				var(--itmar-slider-band-middle-x, 80%)
+					var(--itmar-slider-band-middle-bottom, 60.5%),
+				100% var(--itmar-slider-band-right-bottom, 45.5%),
+				100% var(--itmar-slider-band-right-top, 30.5%)
+			);
+			pointer-events: none;
+			transform: translate(0, var(--itmar-slider-band-vertical-offset, 0%));
+			will-change: transform;
+
+			&.is-slide-start {
+				animation: itmar-fade-slider 1s ease-out 0s forwards running;
+			}
+		}
+
+		.mv-slider-triangle {
+			display: block;
+			position: absolute;
+			bottom: calc(-30em - var(--itmar-slider-triangle-vertical-offset, 0%));
+			left: -7em;
+			z-index: 1;
+			width: 105em;
+			height: 26em;
+			background: var(--itmar-fade-frame-background, transparent);
+			opacity: var(--itmar-fade-frame-background-opacity, 1);
+			transform: rotate(var(--itmar-slider-triangle-angle, 197deg));
+			pointer-events: none;
+		}
+
+		.mv-frame-overlay {
+			position: absolute;
+			inset: 0;
+			z-index: 2;
+			pointer-events: none;
+			background: var(--itmar-fade-frame-background, transparent);
+			opacity: var(--itmar-fade-frame-background-opacity, 1);
+			-webkit-mask-repeat: no-repeat;
+			mask-repeat: no-repeat;
+			-webkit-mask-size: 100% 100%;
+			mask-size: 100% 100%;
+		}
+	}
+}
+.mv-frame.mv-frame-slider .mv-slider,
+.mv-frame:has(> .mv-slider-band) > .mv-slider {
+	clip-path: polygon(
+		evenodd,
+		100% var(--itmar-slider-top-right, 0%),
+		100% var(--itmar-slider-bottom-right, 82.5%),
+		0 var(--itmar-slider-bottom-left, 120%),
+		0 var(--itmar-slider-top-left, 37.5%),
+		100% var(--itmar-slider-top-right, 0%),
+		var(--itmar-slider-small-right-x, 53.333%) 10%,
+		var(--itmar-slider-small-right-x, 53.333%) 0,
+		0 var(--itmar-slider-small-left-top, 20%),
+		0 var(--itmar-slider-small-left-bottom, 30%),
+		var(--itmar-slider-small-right-x, 53.333%) 10%,
+		100% var(--itmar-slider-top-right, 0%)
+	);
+}
+
+@keyframes itmar-fade-slider {
+	0% {
+		transform: translate(0, var(--itmar-slider-band-vertical-offset, 0%));
+	}
+	100% {
+		transform: translate(
+			var(--itmar-slider-band-end-x, -50%),
+			var(--itmar-slider-band-end-y, 37.5%)
+		);
+	}
+}
+
+@keyframes itmar-fade-slider-mobile {
+	0% {
+		transform: translate(0, var(--itmar-slider-band-vertical-offset, 0%));
+	}
+	100% {
+		transform: translate(
+			var(--itmar-slider-band-mobile-end-x, -50%),
+			var(--itmar-slider-band-mobile-end-y, 25%)
+		);
+	}
+}
+
+@media (max-width: 767px) {
+	.mv-frame.mv-frame-slider .mv-slider,
+	.mv-frame:has(> .mv-slider-band) > .mv-slider {
+		clip-path: polygon(
+			evenodd,
+			100% var(--itmar-slider-mobile-top-right, 0%),
+			100% var(--itmar-slider-mobile-bottom-right, 95%),
+			0 var(--itmar-slider-mobile-bottom-left, 120%),
+			0 var(--itmar-slider-mobile-top-left, 25%),
+			100% var(--itmar-slider-mobile-top-right, 0%),
+			var(--itmar-slider-mobile-small-right-x, 64%) 10%,
+			var(--itmar-slider-mobile-small-right-x, 64%) 0,
+			0 var(--itmar-slider-mobile-small-left-top, 16%),
+			0 var(--itmar-slider-mobile-small-left-bottom, 26%),
+			var(--itmar-slider-mobile-small-right-x, 64%) 10%,
+			100% var(--itmar-slider-mobile-top-right, 0%)
+		);
+	}
+
+	.mv-frame .mv-slider-band {
+		width: var(--itmar-slider-band-mobile-width, 200%);
+		clip-path: polygon(
+			var(--itmar-slider-band-mobile-left-start-x, 20%)
+				var(--itmar-slider-band-mobile-left-start-top, 85%),
+			var(--itmar-slider-band-mobile-left-start-x, 20%)
+				var(--itmar-slider-band-mobile-left-start-bottom, 95%),
+			var(--itmar-slider-band-mobile-left-end-x, 50%)
+				var(--itmar-slider-band-mobile-left-end-bottom, 80%),
+			var(--itmar-slider-band-mobile-left-end-x, 50%)
+				var(--itmar-slider-band-mobile-left-end-top, 70%),
+			var(--itmar-slider-band-mobile-middle-x, 70%)
+				var(--itmar-slider-band-mobile-middle-top, 60%),
+			var(--itmar-slider-band-mobile-middle-x, 70%)
+				var(--itmar-slider-band-mobile-middle-bottom, 70%),
+			100% var(--itmar-slider-band-mobile-right-bottom, 55%),
+			100% var(--itmar-slider-band-mobile-right-top, 45%)
+		);
+
+		&.is-slide-start {
+			animation-name: itmar-fade-slider-mobile;
+		}
+	}
+
+	.mv-frame .mv-slider-triangle {
+		display: none;
+	}
+}
+
+// New preset only: old slider/rounded selectors and saved geometry stay untouched.
+:is(.wp-block-itmar-fade-mv, .wp-block-itmar-slide-mv)
+	.mv-frame[data-frame-type="diagonal"] {
+	// Geometry must follow resizing immediately. The legacy frame's inline
+	// transition-duration would otherwise tween clip-path in obsolete coordinates.
+	transition-property: none;
+	clip-path: polygon(45% 0, 100% 0, 55% 100%, 0 100%);
+	> .mv-diagonal-band {
+		position: absolute;
+		inset: 0;
+		z-index: 5;
+		pointer-events: none;
+		opacity: 0;
+		background: var(
+			--itmar-fade-diagonal-band,
+			linear-gradient(180deg, #45dfff, #1766bd)
+		);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mv-frame .mv-slider-band.is-slide-start {
+		animation: none;
+		transform: translate(
+			var(--itmar-slider-band-end-x, -50%),
+			var(--itmar-slider-band-end-y, 37.5%)
+		);
+	}
+}

@@ -1,3 +1,4 @@
+import { frameBackgroundCss } from "../shared/frames/frameStyle";
 import {
 	width_prm,
 	height_prm,
@@ -418,6 +419,13 @@ export const createSlideStyleCss = (attributes, scope) => {
 				padding: ${mobile_contnt_padding_prm};
 			}
 		}
+  ${
+		attributes.frameType && attributes.frameType !== "none"
+			? `${scope} > .wp-block-itmar-slide-mv {${frameBackgroundCss(
+					attributes,
+			  )}}`
+			: ""
+	}
 		${navBase}
 		${bulletStyle}
 		${navStyle}
@@ -429,4 +437,3 @@ export const createSlideStyleCss = (attributes, scope) => {
 		${smoothStyle}
 	`;
 };
-

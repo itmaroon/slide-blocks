@@ -1,3 +1,4 @@
+import { frameBackgroundCss } from "../shared/frames/frameStyle";
 import {
 	width_prm,
 	height_prm,
@@ -19,26 +20,6 @@ export const createFadeStyleCss = (attributes, scope) => {
 		is_shadow,
 		frameBackgroundOpacity = 1,
 	} = attributes;
-	const presetSlug = (value) =>
-		String(value ?? "").replace(/[^a-zA-Z0-9_-]/g, "");
-	const customBackground = attributes.style?.color?.background;
-	const customGradient = attributes.style?.color?.gradient;
-	const presetBackground = attributes.backgroundColor
-		? `var(--wp--preset--color--${presetSlug(attributes.backgroundColor)})`
-		: "";
-	const presetGradient = attributes.gradient
-		? `var(--wp--preset--gradient--${presetSlug(attributes.gradient)})`
-		: "";
-	const frameBackground =
-		customGradient ||
-		presetGradient ||
-		customBackground ||
-		presetBackground ||
-		"transparent";
-	const backgroundOpacity = Math.min(
-		1,
-		Math.max(0, Number(frameBackgroundOpacity)),
-	);
 
 	const default_content_padding_prm = space_prm(default_val.padding_content);
 	const mobile_contnt_padding_prm = space_prm(mobile_val.padding_content);
@@ -48,26 +29,30 @@ export const createFadeStyleCss = (attributes, scope) => {
 		default_val.width_val,
 		default_val.free_width,
 	);
-	const mobile_width_style = width_prm(
-		mobile_val.width_val,
-		default_val.free_width,
-	);
+	// New preset uses its device-specific free dimensions. Preserve the legacy
+	// presets' emitted CSS here; changing those dimensions needs a separate migration.
+	const mobileWidth =
+		attributes.frameType === "diagonal"
+			? mobile_val.free_width
+			: default_val.free_width;
+	const mobileHeight =
+		attributes.frameType === "diagonal"
+			? mobile_val.free_height
+			: default_val.free_height;
+	const mobile_width_style = width_prm(mobile_val.width_val, mobileWidth);
 	const default_max_width_style = max_width_prm(
 		default_val.width_val,
 		default_val.free_width,
 	);
 	const mobile_max_width_style = max_width_prm(
 		mobile_val.width_val,
-		default_val.free_width,
+		mobileWidth,
 	);
 	const default_height_style = height_prm(
 		default_val.height_val,
 		default_val.free_height,
 	);
-	const mobile_height_style = height_prm(
-		mobile_val.height_val,
-		default_val.free_height,
-	);
+	const mobile_height_style = height_prm(mobile_val.height_val, mobileHeight);
 	const box_shadow_style =
 		is_shadow && shadow_result
 			? cssValueToString(convertToScss(shadow_result))
@@ -89,11 +74,7 @@ export const createFadeStyleCss = (attributes, scope) => {
 			margin-block-start: 0;
 			overflow: hidden;
 			isolation: isolate;
-			--itmar-fade-frame-background: ${frameBackground};
-			--itmar-fade-frame-background-opacity: ${backgroundOpacity};
-			background: transparent !important;
-			background-color: transparent !important;
-			background-image: none !important;
+			${frameBackgroundCss(attributes)}
 			${box_shadow_style}
 			${default_width_style}
 			${default_max_width_style}
