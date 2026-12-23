@@ -543,3 +543,8 @@ msgstr "常に変形"
 #: src/blocks/fade-mv/edit.tsx
 msgid "On Slide Change"
 msgstr "スライド切替時"
+
+#: src/blocks/slide-mv/edit.tsx
+msgid "Outside"
+msgstr "外側"
+

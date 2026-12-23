@@ -196,17 +196,93 @@ export const createSlideStyleCss = (attributes, scope) => {
 			}
 		}
 	`;
+	// スライドの左右の外側に、スライドと同じ高さの細長いボタンを置く（黒い三角のみ）。
+	// ボタンの幅は「Button Size」で決まり、その分だけスライドの左右に余白を確保する。
+	const outsidePad = (v, key) => (v?.padding_content?.[key] ? v.padding_content[key] : "0px");
+	const outsideTriangle = (dir, size) => `
+		content: "";
+		width: 0;
+		height: 0;
+		font-size: calc(${size} * 0.4);
+		border-style: solid;
+		border-top: 0.7em solid transparent;
+		border-bottom: 0.7em solid transparent;
+		${
+			dir === "left"
+				? "border-left: 0; border-right: 1em solid currentColor;"
+				: "border-right: 0; border-left: 1em solid currentColor;"
+		}
+	`;
+	// .swiper を重ねて書くのは、ズーム用の「margin: 0 auto」より優先させるため
+	const outsideNav = `
+		${scope} > div .swiper.swiper {
+			margin-left: ${slideInfo.navigation.defaultSize};
+			margin-right: ${slideInfo.navigation.defaultSize};
+			width: auto;
+		}
+		${scope} > div .swiper-button-prev,
+		${scope} > div .swiper-button-next {
+			top: ${outsidePad(default_val, "top")};
+			bottom: ${outsidePad(default_val, "bottom")};
+			width: ${slideInfo.navigation.defaultSize};
+			height: auto;
+			transform: none;
+			border-radius: 0;
+			background: transparent;
+			box-shadow: none;
+			color: #000;
+			transition: background-color 0.3s ease;
+		}
+		${scope} > div .swiper-button-prev { left: ${outsidePad(default_val, "left")}; right: auto; }
+		${scope} > div .swiper-button-next { right: ${outsidePad(default_val, "right")}; left: auto; }
+		${scope} > div .swiper-button-prev:hover,
+		${scope} > div .swiper-button-next:hover {
+			background: rgba(0, 0, 0, 0.06);
+			box-shadow: none;
+		}
+		${scope} > div .swiper-button-prev::after {
+			${outsideTriangle("left", slideInfo.navigation.defaultSize)}
+		}
+		${scope} > div .swiper-button-next::after {
+			${outsideTriangle("right", slideInfo.navigation.defaultSize)}
+		}
+		@media (max-width: 767px) {
+			${scope} > div .swiper.swiper {
+				margin-left: ${slideInfo.navigation.mobileSize};
+				margin-right: ${slideInfo.navigation.mobileSize};
+			}
+			${scope} > div .swiper-button-prev,
+			${scope} > div .swiper-button-next {
+				top: ${outsidePad(mobile_val, "top")};
+				bottom: ${outsidePad(mobile_val, "bottom")};
+				width: ${slideInfo.navigation.mobileSize};
+				height: auto;
+				transform: none;
+			}
+			${scope} > div .swiper-button-prev { left: ${outsidePad(mobile_val, "left")}; }
+			${scope} > div .swiper-button-next { right: ${outsidePad(mobile_val, "right")}; }
+			${scope} > div .swiper-button-prev::after {
+				${outsideTriangle("left", slideInfo.navigation.mobileSize)}
+			}
+			${scope} > div .swiper-button-next::after {
+				${outsideTriangle("right", slideInfo.navigation.mobileSize)}
+			}
+		}
+	`;
 	const navMap = {
 		hide: hideNav,
 		default: defaultNav,
 		circle: circleNav,
+		outside: defaultNav + outsideNav,
 	};
 	const navPrm = !slideInfo.navigation.disp
 		? "hide"
 		: slideInfo.navigation.design;
 	const navStyle = navMap[navPrm] || "";
 
-	const navAppear = slideInfo.navigation.hoverAppear
+	const navAppear =
+		slideInfo.navigation.hoverAppear &&
+		!String(slideInfo.navigation.design).startsWith("outside")
 		? `
 			${scope} > div [class^="swiper-button-"] {
 				opacity: 0;

@@ -527,3 +527,8 @@ msgstr ""
 #: src/blocks/slide-mv/edit.tsx
 msgid "Parallax moves along one axis only. With different directions for desktop and mobile, it follows the desktop direction."
 msgstr ""
+
+#: src/blocks/slide-mv/edit.tsx
+msgid "Outside"
+msgstr ""
+

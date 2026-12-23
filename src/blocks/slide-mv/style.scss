@@ -20,6 +20,50 @@
 		background-color: var(--itmar-content-back);
 	}
 
+	// 通常の横スライドでは、カードの影が切り取られないようにする
+	// （横方向は枠で切り、縦方向と、スライド同士のすきまの影は見せる）
+	.swiper:not(.swiper-vertical):not(.swiper-cube):not(.swiper-fade):not(.swiper-flip):not(.swiper-cards):not(.swiper-creative):not(.swiper-coverflow) {
+		overflow-x: clip;
+		overflow-y: visible;
+
+		> .swiper-wrapper > .swiper-slide {
+			overflow: visible;
+		}
+
+		// カード（Design Group）を入れたスライドは、同じ列の中で高さをそろえる。
+		// Swiper の height:100% だと伸びないので auto にし、中のカードも一番下まで伸ばす。
+		> .swiper-wrapper > .swiper-slide:has(.itmar-wrap > .wp-block-itmar-design-group) {
+			height: auto;
+			display: flex;
+			flex-direction: column;
+
+			> a,
+			> .itmar-wrap,
+			> a > .itmar-wrap {
+				flex: 1 1 auto;
+				display: flex;
+				flex-direction: column;
+			}
+
+			.itmar-wrap > .wp-block-itmar-design-group {
+				flex: 1 1 auto;
+				display: flex;
+				flex-direction: column;
+
+				// 影や背景を持つ内側の箱も、カードの高さいっぱいに伸ばす
+				> .group_contents {
+					flex: 1 1 auto;
+				}
+			}
+		}
+	}
+
+	// スライド全体をリンクにしたとき、中の文字がリンク色(青)にならないようにする
+	.swiper-slide > a {
+		color: inherit;
+		text-decoration: none;
+	}
+
 	// Cube専用
 	.swiper.swiper-cube {
 		overflow: hidden;

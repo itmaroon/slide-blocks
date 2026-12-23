@@ -1269,6 +1269,10 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 												value: "default",
 											},
 											{ label: __("Circle", "slide-blocks"), value: "circle" },
+											{
+												label: __("Outside", "slide-blocks"),
+												value: "outside",
+											},
 										]}
 										onChange={(newVal) => {
 											setAttributes({
@@ -1321,6 +1325,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 									}
 								/>
 
+								{!slideInfo.navigation.design.startsWith("outside") && (
 								<RangeControl
 									label={
 										!isMobile
@@ -1360,6 +1365,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 									}
 									withInputField={true}
 								/>
+								)}
 								<RangeControl
 									label={
 										!isMobile
@@ -1399,6 +1405,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 									}
 									withInputField={true}
 								/>
+								{!slideInfo.navigation.design.startsWith("outside") && (
 								<ToggleControl
 									label={__("Hover Appear", "slide-blocks")}
 									checked={slideInfo.navigation.hoverAppear}
@@ -1414,10 +1421,11 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 										});
 									}}
 								/>
+								)}
 							</>
 						)}
 						{slideInfo.navigation.disp &&
-							slideInfo.navigation.design != "default" && (
+							slideInfo.navigation.design === "circle" && (
 								<>
 									<PanelColorGradientSettings
 										title={__("Background Color Setting", "slide-blocks")}
@@ -1454,7 +1462,7 @@ export default function Edit({ attributes, setAttributes, clientId }) {
 								</>
 							)}
 						{slideInfo.navigation.disp &&
-							slideInfo.navigation.design != "default" &&
+							slideInfo.navigation.design === "circle" &&
 							slideInfo.navigation.is_shadow && (
 								<ShadowStyle
 									shadowStyle={{ ...slideInfo.navigation.shadow_element }}
